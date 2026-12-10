@@ -83,17 +83,37 @@ data _≤_ : ℕ → ℕ → Set where
   z≤n : ∀ {n : ℕ} → zero ≤ n
   s≤s : ∀ {m n : ℕ} → m ≤ n → suc m ≤ suc n
 
+begin≤_ : {x y : ℕ} → x ≤ y → x ≤ y
+begin≤ p = p
+infix 1 begin≤_
+
 refl-≤ : (n : ℕ) → (n ≤ n)
 refl-≤ zero    = z≤n
 refl-≤ (suc n) = s≤s (refl-≤ n)
 
-trans-≤ : (l m n : ℕ) → (l ≤ m) → (m ≤ n) → (l ≤ n)
-trans-≤ zero _ _ _ _ = z≤n
-trans-≤ (suc l) (suc m) (suc n) (s≤s p) (s≤s q) = s≤s (trans-≤ l m n p q)
+trans-≤ : {l m n : ℕ} → (l ≤ m) → (m ≤ n) → (l ≤ n)
+trans-≤ {zero} _ _ = z≤n
+trans-≤ {suc l} {suc m} {suc n} (s≤s p) (s≤s q) = s≤s (trans-≤ p q)
 
-anti-≤ : (m n : ℕ) → (m ≤ n) → (n ≤ m) → (m ＝ n)
-anti-≤ zero zero _ _ = refl zero
-anti-≤ (suc m) (suc n) (s≤s p) (s≤s q) = ap suc (anti-≤ m n p q)
+anti-≤ : {m n : ℕ} → (m ≤ n) → (n ≤ m) → (m ＝ n)
+anti-≤ {zero} {zero} _ _ = refl zero
+anti-≤ {suc m} {suc n} (s≤s p) (s≤s q) = ap suc (anti-≤ p q)
+
+eq-≤ : {a b : ℕ} → a ＝ b → a ≤ b
+eq-≤ {zero} {b} p = z≤n
+eq-≤ {suc a} {suc b} p = s≤s (eq-≤ (ap pred p))
+
+_≤∎ : (x : ℕ) → x ≤ x
+x ≤∎ = refl-≤ _
+infix 3 _≤∎
+
+_≤⟨_⟩_ : {y z : ℕ} → (x : ℕ) → (x ≤ y) → (y ≤ z) → (x ≤ z)
+x ≤⟨ p ⟩ q = trans-≤ p q
+infixr 2 _≤⟨_⟩_
+
+_≤e⟨_⟩_ : {y z : ℕ} (x : ℕ) → x ＝ y → y ≤ z → x ≤ z
+x ≤e⟨ p ⟩ q = trans-≤ (eq-≤ p) q
+infixr 2 _≤e⟨_⟩_
 
 _≥_ : ℕ → ℕ → Set
 x ≥ y = y ≤ x
@@ -133,6 +153,9 @@ commutes-+' (suc m) n = ap suc fst-ind -- first hypothesis
     snd-ind : m + n ＝ n + m
     snd-ind = snd (commutes-+' m n)
 
+suc-right : ∀ m n → suc (m + n) ＝ m + suc n
+suc-right m n = fst (commutes-+' m n)
+
 commutes-+ : commut _+_
 commutes-+ m n = snd (commutes-+' m n)
 
@@ -165,6 +188,9 @@ data ℤ : Set where
 -- _*_ : ℕ → ℕ → ℕ
 -- zero    * b = 0
 -- (suc a) * b = (a * b) + b
+
+idl-* : ∀ n → 1 * n ＝ n
+idl-* = λ n → refl (1 * n)
 
 idr-* : (n : ℕ) → n * 1 ＝ n
 idr-* zero = refl _
@@ -222,6 +248,46 @@ left-ac-* = left-ac _*_ assoc-* commutes-*
 right-ac-* = right-ac _*_ assoc-* commutes-*
 
 {-
+  inequality
+-}
+
+addl-≤ : ∀{b c : ℕ} → (a : ℕ) → b ≤ c → a + b ≤ a + c
+addl-≤ zero p = p
+addl-≤ {b}{c} (suc n) p = begin≤                      suc n + b
+                          ≤e⟨ refl _ ⟩                suc (n + b)
+                          ≤e⟨ suc-right n b ⟩         n + (suc b)
+                          ≤⟨ addl-≤ n (s≤s p) ⟩       n + (suc c)
+                          ≤e⟨ sym＝ (suc-right n c) ⟩ suc (n + c)
+                          ≤e⟨ refl _ ⟩                suc n + c ≤∎
+
+addr-≤ : ∀{b c : ℕ} → (a : ℕ) → b ≤ c → b + a ≤ c + a
+addr-≤ {b}{c} zero p =  trans-≤ (eq-≤ (idr-+ b)) (trans-≤ p (eq-≤ (sym＝ (idr-+ c))))
+addr-≤ {b}{c} (suc n) p = begin≤                      b + suc n
+                          ≤e⟨ sym＝ (suc-right b n) ⟩ suc b + n
+                          ≤⟨ addr-≤ n (s≤s p) ⟩       suc c + n
+                          ≤e⟨ suc-right c n ⟩         c + suc n ≤∎
+
+multl-≤ : ∀{b c : ℕ} → (a : ℕ) → b ≤ c → a * b ≤ a * c
+multl-≤ zero p = z≤n
+multl-≤ {b}{c} (suc n) p = begin≤                      suc n * b
+                           ≤e⟨ refl _ ⟩                n * b + b
+                           ≤⟨ addr-≤ b (multl-≤ n p) ⟩ n * c + b
+                           ≤⟨ addl-≤ (n * c) p ⟩       n * c + c
+                           ≤e⟨ refl _ ⟩                suc n * c ≤∎
+
+multr-≤ : ∀{b c : ℕ} → (a : ℕ) → b ≤ c → b * a ≤ c * a
+multr-≤ {b}{c} zero p = trans-≤ (eq-≤ (zero-* b)) (eq-≤ (sym＝ (zero-* c)))
+multr-≤ {b}{c} (suc n) p = begin≤                                       b * suc n
+                           ≤e⟨ refl _ ⟩                                 b * (1 + n)
+                           ≤e⟨ ldistrib-*-+ b 1 n ⟩                     b * 1 + b * n
+                           ≤e⟨ ap (λ t → t + b * n) (idr-* b) ⟩         b + b * n
+                           ≤⟨ addl-≤ b (multr-≤ n p) ⟩                  b + c * n
+                           ≤⟨ addr-≤ (c * n) p ⟩                        c + c * n
+                           ≤e⟨ ap (λ t → t + c * n) (sym＝ (idr-* c)) ⟩ c * 1 + c * n
+                           ≤e⟨ sym＝ (ldistrib-*-+ c 1 n) ⟩             c * (1 + n)
+                           ≤e⟨ refl _ ⟩                                 c * suc n ≤∎
+
+{-
   multiples
 -}
 
@@ -235,11 +301,11 @@ test-multiple = div-suck (div-suck (div-zero 3))
 div-coe : {a b k : ℕ} → Multiple k (a + b) → Multiple k (b + a)
 div-coe {a} {b} {k} m = subst (λ n → Multiple k n) (commutes-+ a b) m
 
-div-four→div-two : {n : ℕ} → Multiple 4 n → Multiple 2 n
-div-four→div-two (div-zero .4) = div-zero 2
-div-four→div-two (div-suck {k} {4} p) =
-  (div-coe {4} {k}
-   (div-coe {2 + k} {2}
-    (div-suck {2 + k} {2}
-     (div-coe {k} {2}
-      (div-suck {k} {2} (div-four→div-two p))))))
+-- div-four→div-two : {n : ℕ} → Multiple 4 n → Multiple 2 n
+-- div-four→div-two (div-zero .4) = div-zero 2
+-- div-four→div-two (div-suck {k} {4} p) =
+--   (div-coe {4} {k}
+--    (div-coe {2 + k} {2}
+--     (div-suck {2 + k} {2}
+--      (div-coe {k} {2}
+--       (div-suck {k} {2} (div-four→div-two p))))))

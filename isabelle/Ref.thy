@@ -121,7 +121,7 @@ lemma "count_list as n = count_list (isort as) n"
 
 (* harder foldl version from Isabelle requiring commutativity *)
 lemma insort'_commute:
-  "insort' (a::nat) (insort' n xs) = insort' n (insort' a xs)"
+  "insort' (a :: nat) (insort' n xs) = insort' n (insort' a xs)"
   apply(induct xs arbitrary: a n, simp)
   apply(case_tac "n \<le> a"; case_tac "aa \<le> a"; simp only: if_True if_False insort'.simps)
     apply(case_tac "aa \<le> n"; case_tac "n \<le> aa"; simp only: if_True if_False)

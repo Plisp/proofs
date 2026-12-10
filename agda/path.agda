@@ -74,7 +74,7 @@ x =⟨ p ⟩ q = p ∙ q
 infixr 2 _=⟨_⟩_
 
 _=⟨⟩_ : {A : Set ℓ} → (x : A) → {y : A} → x ＝ y → x ＝ y
-x =⟨⟩ q = x =⟨ refl x ⟩ q
+x =⟨⟩ q = q
 infixr 2 _=⟨⟩_
 
 {-

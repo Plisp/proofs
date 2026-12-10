@@ -536,16 +536,17 @@ neg-nequiv {A} (e , p) = not-a ((inverse e p) not-a)
 -- 𝟙-endo-small f p = {!!}
 
 {-
-  involutions on universes
+  could every f be an involution on the universe?
 -}
 
--- negation disproves f^n = f^n+1 for all n
-all-auto-absurd : ¬(∀ (f : Set → Set) → (A : Set) → f A ＝ A)
-all-auto-absurd f = neg-neq (sym＝ (f (¬_) 𝟙))
+-- negation disproves odd differences f^n = f^(n+2k+1)
+univ-auto-absurd : ¬(∀ (f : Set → Set) → (A : Set) → f A ＝ A)
+univ-auto-absurd f = neg-neq (sym＝ (f (¬_) 𝟙))
 
 -- this argument generalises to all f^n > 1
-all-invol-absurd : ¬(∀ (f : Set → Set) → (A : Set) → f (f A) ＝ A)
-all-invol-absurd f = true≠false (ap (λ f → f (λ _ → true)) bad)
+
+univ-invol-absurd : ¬(∀ (f : Set → Set) → (A : Set) → f (f A) ＝ A)
+univ-invol-absurd f = true≠false (ap (λ f → f (λ _ → true)) bad)
   where
     p : is-subsingleton ((𝟙 → Bool) → Bool)
     p = transport is-subsingleton (sym＝ (f (λ X → X → Bool) 𝟙)) 𝟙-is-subsingleton
@@ -553,9 +554,30 @@ all-invol-absurd f = true≠false (ap (λ f → f (λ _ → true)) bad)
     bad : (λ _ → true) ＝ (λ _ → false)
     bad = p _ _
 
--- true for all odd f^n
-auto3-prop-absurd : ¬(∀ (f : Set → Set) → (A : Set) → is-prop A → f (f (f A)) ＝ A)
-auto3-prop-absurd f = neg3-neq (sym＝ (f (¬_) 𝟙 𝟙-is-subsingleton))
+-- f^n = f^(n+2k) cases by cantor
+-- surjection from A → ((A → Set) → Set)?
+-- surjection from ((A → Set) → Set) → (A → Set)
+-- univ-even-diff-absurd : ¬(∀ (f : Set → Set) → (A : Set) → f (f (f A)) ＝ f A)
+-- univ-even-diff-absurd p = {!!}
+--   where
+--     f : {A B : Set} → A ＝ B → Σ f ∶ (A → B) , surjective f
+--     f {A}{B} p = id' , {!!}
+--       where
+--         id' : A → B
+--         id' = transport (λ t → A → t) p id
+
+--     f-surj : surjective f
+--     f-surj = {!!}
+-- Σ＝
+
+neg-prop-prop : {A : Set} → is-prop A → is-prop (¬ A)
+neg-prop-prop {A} p f g = FUNEXT λ b → (𝟘-is-subsingleton (f b) (g b))
+
+-- true for all odd differences f^n
+prop-endo-3-absurd : ¬(∀ (f : Set → Set) → (A : Set)
+                       → is-prop A → (∀ {T : Set} → is-prop T → is-prop (f T))
+                       → f (f (f A)) ＝ A)
+prop-endo-3-absurd f = neg3-neq (sym＝ (f (¬_) 𝟙 𝟙-is-subsingleton neg-prop-prop))
   where
     neg3-neq : {A : Set} → A ≠ (¬(¬(¬ A)))
     neg3-neq {A} p = na (coerce (sym＝ p) (proof-by-negation na))
@@ -566,19 +588,18 @@ auto3-prop-absurd f = neg3-neq (sym＝ (f (¬_) 𝟙 𝟙-is-subsingleton))
         na : A → ⊥
         na a = test a (coerce p a)
 
-endo-2-prop : (∀ (f : Set → Set) → (A : Set) → is-prop A → f (f A) ＝ A)
-            → lem lzero -- : is-prop X → X ＋ ¬X
-endo-2-prop f X x-is-prop = prop-dne decidable-is-prop nn-lem
+prop-endo-2-lem : (∀ (f : Set → Set) → (A : Set)
+                   → is-prop A → (∀ {T : Set} → is-prop T → is-prop (f T))
+                   → f (f A) ＝ A)
+                → lem lzero -- : is-prop X → X ＋ ¬X
+prop-endo-2-lem f X x-is-prop = prop-dne decidable-is-prop nn-lem
   where
     prop-dne : ∀ {X} → is-prop X → ¬(¬ X) → X
-    prop-dne {X} x-is-prop nnp = coerce (f (¬_) X x-is-prop) nnp
-
-    nx-prop : ∀ {X} → is-prop X → is-prop (¬ X)
-    nx-prop x-is-prop nx nx' = FUNEXT (λ x → 𝟘-is-subsingleton (nx x) (nx' x))
+    prop-dne {X} x-is-prop nnp = coerce (f (¬_) X x-is-prop neg-prop-prop) nnp
 
     decidable-is-prop : is-prop (X ＋ (¬ X))
     decidable-is-prop (inl x) (inl x') = ap inl (x-is-prop x x')
-    decidable-is-prop (inr nx) (inr nx') = ap inr (nx-prop x-is-prop nx nx')
+    decidable-is-prop (inr nx) (inr nx') = ap inr (neg-prop-prop x-is-prop nx nx')
     decidable-is-prop (inl x) (inr nx) = rec⊥ _ (nx x)
     decidable-is-prop (inr nx) (inl x) = rec⊥ _ (nx x)
 
@@ -649,3 +670,78 @@ postulate
 --       → (∀ a → z ⟦ a ⟧[ Q ] ＝ l a)
 --       → (q : A / R) → z q ＝ qdest L l p q
 -- quniq {Q = Q} L l p z zp q = {!!}
+
+{-
+  lss 2026 stuff
+-}
+nand : (A B : Set) → Set
+nand A B =  ¬ A ＋ ¬ B
+
+-- constructively weaker
+nand-nand2 : ∀{A B} → nand A B → ¬ (A × B)
+nand-nand2 (inl na) ab = na (fst ab)
+nand-nand2 (inr nb) ab = nb (snd ab)
+
+nand-rec : {A B C : Set} → (¬ A → C) → (¬ B → C) → nand A B → C
+nand-rec nac nbc (inl na) = nac na
+nand-rec nac nbc (inr nb) = nbc nb
+
+nand-left : ∀{A B} → A → nand A B → (¬ B)
+nand-left a (inl na) = λ _ → na a
+nand-left a (inr nb) = nb
+
+-- oot/two is bool
+bool31 : (f : Bool → Bool) → (b : Bool) → f (f (f b)) ＝ f b
+bool31 f b with decide-bool (f true) | decide-bool (f false)
+bool31 f true | inl p | _ =  ap f (ap f p ∙ p)
+bool31 f false | inl p | inr q = ap f (ap f q ∙ q)
+bool31 f false | inr p | inr q = ap f (ap f q ∙ q)
+bool31 f false | inl p | inl x = ap (f ∘ f) x ∙ ap f p ∙ p ∙ (sym＝ x)
+bool31 f false | inr p | inl x = ap (f ∘ f) x ∙ ap f p ∙ x ∙ sym＝ x
+bool31 f true | inr p | inl x = ap (f ∘ f) p ∙ ap f x ∙ p ∙ sym＝ p
+bool31 f true | inr p | inr x = ap (f ∘ f) p ∙ ap f x ∙ x ∙ sym＝ p
+
+-- ineq
+fact : ℕ → ℕ
+fact 0 = 1
+fact (suc n) = (suc n) * fact n
+
+fact-mult : ∀ n m → fact n * fact m ≤ fact (n + m)
+fact-mult zero m = refl-≤ _
+fact-mult (suc n) m = begin≤                        fact (suc n) * fact m
+                      ≤e⟨ refl _ ⟩                  (suc n * fact n) * fact m
+                      ≤⟨ eq1 ⟩                      ((suc n + m) * fact n) * fact m
+                      ≤e⟨ assoc-* (suc n + m) _ _ ⟩ (suc n + m) * (fact n * fact m)
+                      ≤⟨ eq2 ⟩                      (suc n + m) * fact (n + m)
+                      ≤e⟨ refl _ ⟩                  fact (suc n + m) ≤∎
+  where
+    eq0 : suc n ≤ suc n + m
+    eq0 = trans-≤ (eq-≤ (sym＝ (idr-+ (suc n)))) (addl-≤ {zero} (suc n) z≤n)
+
+    eq1 : (suc n * fact n) * fact m ≤ ((suc n + m) * fact n) * fact m
+    eq1 = multr-≤ (fact m) (multr-≤ (fact n) eq0)
+
+    eq2 : (suc n + m) * (fact n * fact m) ≤ (suc n + m) * fact (n + m)
+    eq2 = multl-≤ (suc n + m) (fact-mult n m)
+
+-- rpt
+rpt : ∀{A : Set} → (A → A) → ℕ → A → A
+rpt f n a = recℕ a (λ n a → f a) n
+
+twice : {A : Set} → (f : A → A) → A → A
+twice f x = f (f x)
+
+rptwice : (n : ℕ)
+        → (f : Bool → Bool) → (x : Bool)
+        → rpt (twice f) n (f x) ＝ f x
+rptwice zero f x = refl (rpt (twice f) zero (f x))
+rptwice (suc n) f x = ap (f ∘ f) ind ∙ bool31 f x
+  where
+    ind : rpt (twice f) n (f x) ＝ f x
+    ind = rptwice n f x
+
+-- oots is like list but the proof is boring
+-- data oots : Set where
+--   []   : oots
+--   _∷1_ : ℕ → oots → oots
+--   _∷2_ : ℕ → oots → oots

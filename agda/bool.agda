@@ -26,3 +26,7 @@ false || b = b
 if_then_else : {A : Set ℓ} → Bool → A → A → A
 if true  then x else y = x
 if false then x else y = y
+
+decide-bool : ∀ (b : Bool) → b ＝ true ＋ b ＝ false
+decide-bool true = inl (refl true)
+decide-bool false = inr (refl false)
