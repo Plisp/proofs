@@ -103,6 +103,9 @@ eq-≤ : {a b : ℕ} → a ＝ b → a ≤ b
 eq-≤ {zero} {b} p = z≤n
 eq-≤ {suc a} {suc b} p = s≤s (eq-≤ (ap pred p))
 
+suc-not-≤ : ∀ n → ¬ (suc n ≤ n)
+suc-not-≤ sn (s≤s {_}{n} p) = suc-not-≤ n p
+
 _≤∎ : (x : ℕ) → x ≤ x
 x ≤∎ = refl-≤ _
 infix 3 _≤∎

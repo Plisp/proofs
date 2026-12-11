@@ -45,21 +45,29 @@ map-compose f g (x ∷ xs) =
     =⟨⟩                                       map f (map g (x ∷ xs))
   ∎
 
+_++_ : {A : Set} → List A → List A → List A
+[]       ++ bs = bs
+(a ∷ as) ++ bs = a ∷ (as ++ bs)
+
+length : {A : Set} → List A → ℕ
+length [] = 0
+length (a ∷ as) = suc (length as)
+
 {-
   bounded vectors
 -}
 
-data Vec (A : Set) : ℕ → Set where
-  []   : Vec A zero
-  _∷_ : {n : ℕ} → A → Vec A n → Vec A (suc n)
+-- data Vec (A : Set) : ℕ → Set where
+--   []   : Vec A zero
+--   _∷_ : {n : ℕ} → A → Vec A n → Vec A (suc n)
 
-length : {A : Set} {n : ℕ} → Vec A n → ℕ
-length {n = n} _ = n
+-- length : {A : Set} {n : ℕ} → Vec A n → ℕ
+-- length {n = n} _ = n
 
-_!!_ : {A : Set} {n : ℕ} → Vec A n → Fin n → A
-(a ∷ as) !! fz   = a
-(a ∷ as) !! fs b = as !! b
+-- _!!_ : {A : Set} {n : ℕ} → Vec A n → Fin n → A
+-- (a ∷ as) !! fz   = a
+-- (a ∷ as) !! fs b = as !! b
 
-_++_ : {A : Set} {x y : ℕ} → Vec A x → Vec A y → Vec A (x + y)
-[]       ++ bs = bs
-(a ∷ as) ++ bs = a ∷ (as ++ bs)
+-- _++_ : {A : Set} {x y : ℕ} → Vec A x → Vec A y → Vec A (x + y)
+-- []       ++ bs = bs
+-- (a ∷ as) ++ bs = a ∷ (as ++ bs)

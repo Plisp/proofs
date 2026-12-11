@@ -115,38 +115,38 @@ equal (suc x) (suc y) = equal x y
 -- p : ∀ n → (equal n n) ＝ true
 -- p n = refl true
 
-Ctx = Vec ℕ
+-- Ctx = Vec ℕ
 
-lookup : {n : ℕ} → Ctx n → Fin n → ℕ
-lookup Γ n = Γ !! n
+-- lookup : {n : ℕ} → Ctx n → Fin n → ℕ
+-- lookup Γ n = Γ !! n
 
-data Expr (n : ℕ) : Set where
-  pls : Expr n → Expr n → Expr n
-  var : Fin n → Expr n
+-- data Expr (n : ℕ) : Set where
+--   pls : Expr n → Expr n → Expr n
+--   var : Fin n → Expr n
 
-norm : {n : ℕ} → Expr n → Expr n
-norm (pls a b) = pls (norm b) (norm a)
-norm (var n) = var n
+-- norm : {n : ℕ} → Expr n → Expr n
+-- norm (pls a b) = pls (norm b) (norm a)
+-- norm (var n) = var n
 
-norm-test : norm (pls (var fz) (var (fs (fz {2})))) ＝ (pls (var (fs fz)) (var fz))
-norm-test = refl _
+-- norm-test : norm (pls (var fz) (var (fs (fz {2})))) ＝ (pls (var (fs fz)) (var fz))
+-- norm-test = refl _
 
-eval : {n : ℕ} → Ctx n → Expr n → ℕ
-eval Γ (pls a b) = eval Γ a + eval Γ b
-eval Γ (var n) = lookup Γ n
+-- eval : {n : ℕ} → Ctx n → Expr n → ℕ
+-- eval Γ (pls a b) = eval Γ a + eval Γ b
+-- eval Γ (var n) = lookup Γ n
 
-silly-lemma : {a b c d : ℕ} → (a ＝ b) → (c ＝ d) → (a + c ＝ d + b)
-silly-lemma {a}{b}{c}{d} p q = transport (λ x → a + c ＝ x + c) p (refl (a + c))
-                             ∙ transport (λ x → b + c ＝ b + x) q (refl (b + c))
-                             ∙ commutes-+ b d
+-- silly-lemma : {a b c d : ℕ} → (a ＝ b) → (c ＝ d) → (a + c ＝ d + b)
+-- silly-lemma {a}{b}{c}{d} p q = transport (λ x → a + c ＝ x + c) p (refl (a + c))
+--                              ∙ transport (λ x → b + c ＝ b + x) q (refl (b + c))
+--                              ∙ commutes-+ b d
 
-norm-pres : {n : ℕ} → (Γ : Ctx n) → (e : Expr n) → eval Γ e ＝ eval Γ (norm e)
-norm-pres Γ (pls a b) = silly-lemma (norm-pres Γ a) (norm-pres Γ b)
-norm-pres Γ (var x) = refl _
+-- norm-pres : {n : ℕ} → (Γ : Ctx n) → (e : Expr n) → eval Γ e ＝ eval Γ (norm e)
+-- norm-pres Γ (pls a b) = silly-lemma (norm-pres Γ a) (norm-pres Γ b)
+-- norm-pres Γ (var x) = refl _
 
-test-commut : (x y z : ℕ) → (x + y) + z ＝ z + (y + x)
-test-commut x y z = norm-pres (x ∷ y ∷ z ∷ []) -- need better syntax zzz
-                              (pls (pls (var fz) (var (fs fz))) (var (fs (fs fz))))
+-- test-commut : (x y z : ℕ) → (x + y) + z ＝ z + (y + x)
+-- test-commut x y z = norm-pres (x ∷ y ∷ z ∷ []) -- need better syntax zzz
+--                               (pls (pls (var fz) (var (fs fz))) (var (fs (fs fz))))
 
 {-
   isabelle is weird, review if this needs univalence
@@ -670,78 +670,3 @@ postulate
 --       → (∀ a → z ⟦ a ⟧[ Q ] ＝ l a)
 --       → (q : A / R) → z q ＝ qdest L l p q
 -- quniq {Q = Q} L l p z zp q = {!!}
-
-{-
-  lss 2026 stuff
--}
-nand : (A B : Set) → Set
-nand A B =  ¬ A ＋ ¬ B
-
--- constructively weaker
-nand-nand2 : ∀{A B} → nand A B → ¬ (A × B)
-nand-nand2 (inl na) ab = na (fst ab)
-nand-nand2 (inr nb) ab = nb (snd ab)
-
-nand-rec : {A B C : Set} → (¬ A → C) → (¬ B → C) → nand A B → C
-nand-rec nac nbc (inl na) = nac na
-nand-rec nac nbc (inr nb) = nbc nb
-
-nand-left : ∀{A B} → A → nand A B → (¬ B)
-nand-left a (inl na) = λ _ → na a
-nand-left a (inr nb) = nb
-
--- oot/two is bool
-bool31 : (f : Bool → Bool) → (b : Bool) → f (f (f b)) ＝ f b
-bool31 f b with decide-bool (f true) | decide-bool (f false)
-bool31 f true | inl p | _ =  ap f (ap f p ∙ p)
-bool31 f false | inl p | inr q = ap f (ap f q ∙ q)
-bool31 f false | inr p | inr q = ap f (ap f q ∙ q)
-bool31 f false | inl p | inl x = ap (f ∘ f) x ∙ ap f p ∙ p ∙ (sym＝ x)
-bool31 f false | inr p | inl x = ap (f ∘ f) x ∙ ap f p ∙ x ∙ sym＝ x
-bool31 f true | inr p | inl x = ap (f ∘ f) p ∙ ap f x ∙ p ∙ sym＝ p
-bool31 f true | inr p | inr x = ap (f ∘ f) p ∙ ap f x ∙ x ∙ sym＝ p
-
--- ineq
-fact : ℕ → ℕ
-fact 0 = 1
-fact (suc n) = (suc n) * fact n
-
-fact-mult : ∀ n m → fact n * fact m ≤ fact (n + m)
-fact-mult zero m = refl-≤ _
-fact-mult (suc n) m = begin≤                        fact (suc n) * fact m
-                      ≤e⟨ refl _ ⟩                  (suc n * fact n) * fact m
-                      ≤⟨ eq1 ⟩                      ((suc n + m) * fact n) * fact m
-                      ≤e⟨ assoc-* (suc n + m) _ _ ⟩ (suc n + m) * (fact n * fact m)
-                      ≤⟨ eq2 ⟩                      (suc n + m) * fact (n + m)
-                      ≤e⟨ refl _ ⟩                  fact (suc n + m) ≤∎
-  where
-    eq0 : suc n ≤ suc n + m
-    eq0 = trans-≤ (eq-≤ (sym＝ (idr-+ (suc n)))) (addl-≤ {zero} (suc n) z≤n)
-
-    eq1 : (suc n * fact n) * fact m ≤ ((suc n + m) * fact n) * fact m
-    eq1 = multr-≤ (fact m) (multr-≤ (fact n) eq0)
-
-    eq2 : (suc n + m) * (fact n * fact m) ≤ (suc n + m) * fact (n + m)
-    eq2 = multl-≤ (suc n + m) (fact-mult n m)
-
--- rpt
-rpt : ∀{A : Set} → (A → A) → ℕ → A → A
-rpt f n a = recℕ a (λ n a → f a) n
-
-twice : {A : Set} → (f : A → A) → A → A
-twice f x = f (f x)
-
-rptwice : (n : ℕ)
-        → (f : Bool → Bool) → (x : Bool)
-        → rpt (twice f) n (f x) ＝ f x
-rptwice zero f x = refl (rpt (twice f) zero (f x))
-rptwice (suc n) f x = ap (f ∘ f) ind ∙ bool31 f x
-  where
-    ind : rpt (twice f) n (f x) ＝ f x
-    ind = rptwice n f x
-
--- oots is like list but the proof is boring
--- data oots : Set where
---   []   : oots
---   _∷1_ : ℕ → oots → oots
---   _∷2_ : ℕ → oots → oots
