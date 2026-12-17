@@ -291,3 +291,46 @@ ss-trans {A}{xs} (ss-drop _ ys y px) (ss-drop .(y ∷ ys) ys₁ y₁ py) = ss-dr
 ss-trans {A}{xs} (ss-drop _ ys y px) (ss-keep .ys ys₁ .y py) = ss-drop xs ys₁ y (ss-trans px py)
 ss-trans (ss-keep xs ys y px) (ss-drop .(y ∷ ys) ys₁ y₁ py) = ss-drop (y ∷ xs) ys₁ y₁ (ss-trans (ss-keep xs ys y px) py)
 ss-trans (ss-keep xs ys y px) (ss-keep .ys ys₁ .y py) = ss-keep xs ys₁ y (ss-trans px py)
+
+-- a most curious lemma avoidance, from dafny talk
+drop : ∀{A} → ℕ → List A → List A
+drop zero xs = xs
+drop (suc n) [] = []
+drop (suc n) (x ∷ xs) = drop n xs
+
+tl : ∀{A} → List A → List A
+tl [] = []
+tl (x ∷ xs) = xs
+
+drop' : ∀{A} → ℕ → List A → List A
+drop' 0 xs = xs
+drop' (suc n) xs = tl (drop' n xs)
+
+drop'-empty : ∀{A} → (n : ℕ) → [] ＝ drop' {A} n []
+drop'-empty zero = refl _
+drop'-empty (suc n) = ap tl (drop'-empty n)
+
+drop-same : ∀{A} → (n : ℕ) → (l : List A) → drop n l ＝ drop' n l
+drop-same zero l = refl _
+drop-same (suc n) [] = drop'-empty (suc n)
+drop-same (suc n) (x ∷ l) = drop-same n l ∙ eq n (x ∷ l)
+  where
+    eq : ∀{A} → (n : ℕ) → (l : List A) → drop' n (tl l) ＝ tl (drop' n l)
+    eq zero l = refl _
+    eq (suc n) l = ap tl (eq n l)
+
+drop-same' : ∀{A} → (n : ℕ) → (l : List A) → drop n l ＝ drop' n l
+drop-same' zero l = refl _
+drop-same' (suc zero) [] = refl _
+drop-same' (suc zero) (x ∷ l) = refl _
+drop-same' (suc (suc n)) [] = ap (tl ∘ tl) (drop'-empty n)
+drop-same' (suc (suc n)) (x ∷ l) =
+  begin                                     drop (suc (suc n)) (x ∷ l)
+    =⟨⟩                                     drop (suc n) l
+    =⟨ drop-same' (suc n) l ⟩               drop' (suc n) l
+    =⟨⟩                                     tl (drop' n l)
+    =⟨ ap tl (sym＝ (drop-same' n l)) ⟩     tl (drop  n l)
+    =⟨⟩                                     tl (drop  (suc n) (x ∷ l))
+    =⟨ ap tl (drop-same' (suc n) (x ∷ l)) ⟩ tl (drop' (suc n) (x ∷ l))
+    =⟨⟩                                     drop' (suc (suc n)) (x ∷ l)
+  ∎
